@@ -68,7 +68,7 @@ export default function Landing() {
             <span>
               {t('founded')}:{' '}
               <strong>
-                {new Date(nation.foundedAt).toLocaleDateString(lang === 'ar' ? 'ar-KW' : 'en-GB', {
+                {new Date(nation.foundedAt).toLocaleDateString(lang === 'ar' ? 'ar-KW-u-nu-latn' : 'en-GB', {
                   day: 'numeric',
                   month: 'long',
                   year: 'numeric',
@@ -87,7 +87,7 @@ export default function Landing() {
           <Stat value={meta?.cities.length ?? 0} label={t('statCities')} />
           <Stat value={stats.landParcels} label={t('statLand')} />
           <Stat value={stats.companies} label={t('statCompanies')} />
-          <Stat value={stats.moneyInCirculation.toLocaleString(lang === 'ar' ? 'ar-KW' : 'en-GB')} label={t('statMoney')} />
+          <Stat value={stats.moneyInCirculation.toLocaleString(lang === 'ar' ? 'ar-KW-u-nu-latn' : 'en-GB')} label={t('statMoney')} />
         </section>
       )}
 
@@ -124,7 +124,7 @@ export default function Landing() {
                 <span className="city-name">{pick(city.nameAr, city.nameEn)}</span>
                 <span className="city-kind">{city.isCapital ? t('capital') : city.kind}</span>
                 <span className="city-pop">
-                  {city.population.toLocaleString(lang === 'ar' ? 'ar-KW' : 'en-GB')}
+                  {city.population.toLocaleString(lang === 'ar' ? 'ar-KW-u-nu-latn' : 'en-GB')}
                 </span>
               </li>
             ))}

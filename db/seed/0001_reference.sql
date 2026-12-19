@@ -46,7 +46,7 @@ INSERT INTO role_permissions (role_code, permission_code) VALUES
 ON CONFLICT DO NOTHING;
 
 INSERT INTO cities (code, name_ar, name_en, kind, is_capital, population, area_km2, budget, map_x, map_y) VALUES
-  ('capital',  'العاصمة',   'The Capital',  'capital', true,  120000, 180.00, 0, 50.0, 50.0),
+  ('capital',  'المدينة الملكية', 'The Royal City', 'capital', true,  120000, 180.00, 0, 50.0, 50.0),
   ('northport','ميناء الشمال','Northport',  'city',    false,  48000,  95.00, 0, 48.0, 18.0),
   ('sahil',    'الساحل',    'Al Sahil',     'city',    false,  36000, 120.00, 0, 22.0, 32.0),
   ('waha',     'الواحة',    'Al Waha',      'city',    false,  21000, 210.00, 0, 26.0, 74.0),

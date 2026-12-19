@@ -20,7 +20,7 @@ export default function Royal() {
   }, [allowed, t]);
 
   const money = (value: number) =>
-    value.toLocaleString(lang === 'ar' ? 'ar-KW' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    value.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   if (!allowed) {
     return (
@@ -108,7 +108,7 @@ export default function Royal() {
                 <li key={index}>
                   <span className="mono">{entry.action}</span>
                   <span className="muted">
-                    {entry.username ?? '—'} · {new Date(entry.created_at).toLocaleString(lang === 'ar' ? 'ar-KW' : 'en-GB')}
+                    {entry.username ?? '—'} · {new Date(entry.created_at).toLocaleString(lang === 'ar' ? 'ar-KW-u-nu-latn' : 'en-GB')}
                   </span>
                 </li>
               ))}

@@ -21,7 +21,7 @@ export default function Dashboard() {
   const { profile, roles } = identity;
 
   const money = (value: number) =>
-    value.toLocaleString(lang === 'ar' ? 'ar-KW' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    value.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
     <div className="dashboard">
@@ -31,7 +31,7 @@ export default function Dashboard() {
         </h1>
         <p className="muted">
           {profile.city ? `${pick(profile.city.nameAr, profile.city.nameEn)} · ` : ''}
-          {t('joined')} {new Date(profile.joinedAt).toLocaleDateString(lang === 'ar' ? 'ar-KW' : 'en-GB')}
+          {t('joined')} {new Date(profile.joinedAt).toLocaleDateString(lang === 'ar' ? 'ar-KW-u-nu-latn' : 'en-GB')}
         </p>
       </header>
 
@@ -87,7 +87,7 @@ export default function Dashboard() {
                 <li key={entry.id}>
                   <span className="mono">{entry.action}</span>
                   <span className="muted">
-                    {new Date(entry.created_at).toLocaleString(lang === 'ar' ? 'ar-KW' : 'en-GB')}
+                    {new Date(entry.created_at).toLocaleString(lang === 'ar' ? 'ar-KW-u-nu-latn' : 'en-GB')}
                   </span>
                 </li>
               ))}
