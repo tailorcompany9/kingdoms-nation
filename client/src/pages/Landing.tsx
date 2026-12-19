@@ -122,7 +122,9 @@ export default function Landing() {
             {meta.cities.map((city) => (
               <li key={city.code}>
                 <span className="city-name">{pick(city.nameAr, city.nameEn)}</span>
-                <span className="city-kind">{city.isCapital ? t('capital') : city.kind}</span>
+                <span className="city-kind">
+                  {city.isCapital ? t('capital') : city.kind === 'town' ? t('kindTown') : t('kindCity')}
+                </span>
                 <span className="city-pop">
                   {city.population.toLocaleString(lang === 'ar' ? 'ar-KW-u-nu-latn' : 'en-GB')}
                 </span>

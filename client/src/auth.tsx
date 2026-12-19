@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, Identity, RegisterBody } from './api';
+import { useI18n } from './i18n';
 
 type AuthValue = {
   identity: Identity | null;
@@ -14,13 +15,21 @@ type AuthValue = {
 const AuthContext = createContext<AuthValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const { setLang } = useI18n();
   const [identity, setIdentity] = useState<Identity | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // The account's saved language wins over the device default.
+  const applyLanguage = useCallback((next: Identity | null) => {
+    const locale = next?.profile?.locale;
+    if (locale === 'ar' || locale === 'en') setLang(locale);
+  }, [setLang]);
 
   const refresh = useCallback(async () => {
     try {
       const me = await api.me();
       setIdentity(me);
+      applyLanguage(me);
     } catch {
       setIdentity(null);
     } finally {
@@ -40,10 +49,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       login: async (identifier, password) => {
         const result = await api.login({ identifier, password });
         setIdentity(result);
+        applyLanguage(result);
       },
       register: async (body) => {
         const result = await api.register(body);
         setIdentity(result);
+        applyLanguage(result);
       },
       logout: async () => {
         await api.logout();
@@ -51,7 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
       setIdentity,
     }),
-    [identity, loading, refresh],
+    [identity, loading, refresh, applyLanguage],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
