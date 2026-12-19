@@ -746,3 +746,27 @@ select:focus {
     gap: 1.1rem;
   }
 }
+
+.qr {
+  align-self: center;
+  border-radius: 12px;
+  background: #fff;
+  padding: 6px;
+}
+
+.recovery-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.4rem;
+}
+
+.recovery-list li {
+  padding: 0.4rem 0.6rem;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  text-align: center;
+  letter-spacing: 0.08em;
+}

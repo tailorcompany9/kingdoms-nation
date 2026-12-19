@@ -20,7 +20,21 @@ export const api = {
   me: () => request<Identity>('/auth/me'),
   register: (body: RegisterBody) => request<Identity>('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
   login: (body: { identifier: string; password: string }) =>
-    request<Identity>('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+    request<Identity | MfaChallenge>('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  mfaEnroll: (challenge: string) =>
+    request<{ secret: string; otpauthUrl: string; qrDataUrl: string }>('/auth/mfa/enroll', {
+      method: 'POST',
+      body: JSON.stringify({ challenge }),
+    }),
+  mfaConfirm: (challenge: string, code: string) =>
+    request<Identity & { recoveryCodes: string[] }>('/auth/mfa/enroll/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ challenge, code }),
+    }),
+  mfaVerify: (challenge: string, code: string) =>
+    request<Identity>('/auth/mfa/verify', { method: 'POST', body: JSON.stringify({ challenge, code }) }),
+  claimThrone: (claimCode: string) =>
+    request<{ ok: boolean }>('/royal/claim', { method: 'POST', body: JSON.stringify({ claimCode }) }),
   logout: () => request<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
   profile: () => request<Profile>('/profile'),
   updateProfile: (body: Partial<Pick<Profile, 'displayName' | 'bio' | 'locale'> & { cityCode: string }>) =>
@@ -54,6 +68,8 @@ export type Profile = {
   wallet: { accountNo: string; balance: number; currency: string } | null;
   counters: { properties: number; companies: number; employments: number };
 };
+
+export type MfaChallenge = { mfa: 'enroll_required' | 'code_required'; challenge: string };
 
 export type Role = { code: string; nameAr: string; nameEn: string; rank: number };
 export type Identity = { profile: Profile; roles: Role[]; permissions: string[] };

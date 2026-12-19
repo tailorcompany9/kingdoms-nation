@@ -6,7 +6,8 @@ type AuthValue = {
   identity: Identity | null;
   loading: boolean;
   refresh: () => Promise<void>;
-  login: (identifier: string, password: string) => Promise<void>;
+  login: (identifier: string, password: string) => Promise<Identity | { mfa: string; challenge: string }>;
+  completeLogin: (identity: Identity) => void;
   register: (body: RegisterBody) => Promise<void>;
   logout: () => Promise<void>;
   setIdentity: (identity: Identity | null) => void;
@@ -48,8 +49,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       refresh,
       login: async (identifier, password) => {
         const result = await api.login({ identifier, password });
+        if ('mfa' in result) return result;
         setIdentity(result);
         applyLanguage(result);
+        return result;
+      },
+      completeLogin: (next: Identity) => {
+        setIdentity(next);
+        applyLanguage(next);
       },
       register: async (body) => {
         const result = await api.register(body);

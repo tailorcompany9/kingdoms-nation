@@ -10,6 +10,9 @@ export default function Royal() {
 
   const [summary, setSummary] = useState<RoyalSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [claimCode, setClaimCode] = useState('');
+  const [claimState, setClaimState] = useState<'idle' | 'done'>('idle');
+  const [claimError, setClaimError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!allowed) return;
@@ -25,14 +28,44 @@ export default function Royal() {
   if (!allowed) {
     return (
       <div className="auth-wrap">
-        <div className="auth-card locked">
+        <form
+          className="auth-card locked"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setClaimError(null);
+            try {
+              await api.claimThrone(claimCode);
+              setClaimState('done');
+            } catch (err) {
+              const code = (err as { code?: string }).code;
+              setClaimError(code ? t(`error_${code}` as never) : t('error_generic'));
+            }
+          }}
+        >
           <span className="lock-mark" aria-hidden="true">
             ⚜
           </span>
           <h1>{t('royalTitle')}</h1>
           <p>{t('royalLocked')}</p>
           <p className="muted small">{t('royalLockedNote')}</p>
-        </div>
+
+          <h3>{t('royalClaimTitle')}</h3>
+          <p className="muted small">{t('royalClaimText')}</p>
+          {claimError && <div className="alert">{claimError}</div>}
+          {claimState === 'done' ? (
+            <div className="notice">{t('royalClaimDone')}</div>
+          ) : (
+            <>
+              <label>
+                {t('royalClaimCode')}
+                <input value={claimCode} onChange={(e) => setClaimCode(e.target.value)} dir="ltr" required />
+              </label>
+              <button className="btn ghost" type="submit">
+                {t('royalClaimSubmit')}
+              </button>
+            </>
+          )}
+        </form>
       </div>
     );
   }

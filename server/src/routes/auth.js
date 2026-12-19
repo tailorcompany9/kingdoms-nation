@@ -4,6 +4,16 @@ import { asyncHandler, unauthorized } from '../lib/errors.js';
 import { rateLimit } from '../middleware/rate-limit.js';
 import { requireAuth, setSessionCookie, clearSessionCookie } from '../middleware/session.js';
 import { createSession, login, logout, register } from '../services/auth.js';
+import {
+  bumpAttempts,
+  confirmEnrollment,
+  consumeChallenge,
+  createChallenge,
+  findChallenge,
+  mfaState,
+  startEnrollment,
+  verifySecondFactor,
+} from '../services/mfa.js';
 import { getProfile } from '../services/profile.js';
 import { pool } from '../db/pool.js';
 
@@ -56,14 +66,24 @@ router.post(
   rateLimit({ windowMs: 10 * 60_000, max: 30 }),
   asyncHandler(async (req, res) => {
     const { identifier, password } = req.body || {};
-    const { user, session } = await login({
+    const { user } = await login({
       identifier,
       password,
       ip: req.ip,
       userAgent: req.headers['user-agent'],
+      skipSession: true,
     });
+
+    const state = await mfaState(user.id);
+    if (state.required) {
+      const kind = state.enrolled ? 'verify' : 'enroll';
+      const { challenge } = await createChallenge(user.id, kind);
+      return res.json({ mfa: kind === 'verify' ? 'code_required' : 'enroll_required', challenge });
+    }
+
+    const session = await createSession(user.id, { ip: req.ip, userAgent: req.headers['user-agent'] });
     setSessionCookie(res, session.token, cookieMaxAge);
-    res.json(await identityPayload(user.id));
+    return res.json(await identityPayload(user.id));
   }),
 );
 
@@ -81,6 +101,60 @@ router.get(
   requireAuth,
   asyncHandler(async (req, res) => {
     res.json(await identityPayload(req.user.id));
+  }),
+);
+
+// --- second factor -----------------------------------------------------------
+
+async function finishLogin(res, userId) {
+  const session = await createSession(userId, { ip: null, userAgent: null });
+  setSessionCookie(res, session.token, cookieMaxAge);
+  res.json(await identityPayload(userId));
+}
+
+router.post(
+  '/mfa/enroll',
+  rateLimit({ windowMs: 10 * 60_000, max: 20 }),
+  asyncHandler(async (req, res) => {
+    const row = await findChallenge(req.body?.challenge);
+    if (row.kind !== 'enroll') throw unauthorized('mfa_challenge_invalid');
+    const enrollment = await startEnrollment(row.user_id, row.email || row.username);
+    res.json(enrollment);
+  }),
+);
+
+router.post(
+  '/mfa/enroll/confirm',
+  rateLimit({ windowMs: 10 * 60_000, max: 30 }),
+  asyncHandler(async (req, res) => {
+    const row = await findChallenge(req.body?.challenge);
+    if (row.kind !== 'enroll') throw unauthorized('mfa_challenge_invalid');
+    const result = await confirmEnrollment(row.user_id, req.body?.code, req.ip);
+    if (!result.ok) {
+      await bumpAttempts(row.id);
+      throw unauthorized('mfa_code_invalid');
+    }
+    await consumeChallenge(row.id);
+    const session = await createSession(row.user_id, { ip: req.ip, userAgent: req.headers['user-agent'] });
+    setSessionCookie(res, session.token, cookieMaxAge);
+    const payload = await identityPayload(row.user_id);
+    res.json({ ...payload, recoveryCodes: result.recoveryCodes });
+  }),
+);
+
+router.post(
+  '/mfa/verify',
+  rateLimit({ windowMs: 10 * 60_000, max: 40 }),
+  asyncHandler(async (req, res) => {
+    const row = await findChallenge(req.body?.challenge);
+    if (row.kind !== 'verify') throw unauthorized('mfa_challenge_invalid');
+    const result = await verifySecondFactor(row.user_id, req.body?.code, req.ip);
+    if (!result.ok) {
+      await bumpAttempts(row.id);
+      throw unauthorized(result.reason === 'code_reused' ? 'mfa_code_reused' : 'mfa_code_invalid');
+    }
+    await consumeChallenge(row.id);
+    await finishLogin(res, row.user_id);
   }),
 );
 

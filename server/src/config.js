@@ -8,6 +8,8 @@ export const config = {
   sessionCookieName: 'kds_sid',
   sessionTtlDays: Number(process.env.SESSION_TTL_DAYS || 30),
   kingEmail: String(process.env.KING_EMAIL || '').trim().toLowerCase(),
+  kingClaimCode: String(process.env.KING_CLAIM_CODE || '').trim(),
+  mfaKey: String(process.env.MFA_KEY || ''),
   appName: 'KINGDOMS',
   version: '0.1.0-phase1',
 };

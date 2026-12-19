@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { pool } from '../db/pool.js';
 import { asyncHandler } from '../lib/errors.js';
 import { requireAuth, requirePermission } from '../middleware/session.js';
+import { claimThrone } from '../services/mfa.js';
+import { rateLimit } from '../middleware/rate-limit.js';
 
 const router = Router();
 
@@ -55,6 +57,23 @@ router.get(
       })),
       recentAudit: recent.rows,
     });
+  }),
+);
+
+// One-time activation of the royal account: the configured email plus the
+// one-time claim code the owner received privately.
+router.post(
+  '/claim',
+  requireAuth,
+  rateLimit({ windowMs: 10 * 60_000, max: 10 }),
+  asyncHandler(async (req, res) => {
+    await claimThrone({
+      userId: req.user.id,
+      email: req.user.email,
+      claimCode: req.body?.claimCode,
+      ip: req.ip,
+    });
+    res.json({ ok: true });
   }),
 );
 

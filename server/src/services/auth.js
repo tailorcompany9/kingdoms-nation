@@ -97,7 +97,7 @@ export async function register({ username, email, password, displayName, cityCod
   }
 }
 
-export async function login({ identifier, password, ip, userAgent }) {
+export async function login({ identifier, password, ip, userAgent, skipSession = false }) {
   const id = String(identifier || '').trim();
   if (!id || !password) throw badRequest('missing_credentials');
 
@@ -148,8 +148,14 @@ export async function login({ identifier, password, ip, userAgent }) {
   );
   await pool.query(`INSERT INTO login_attempts (identifier, ip, success) VALUES ($1, $2, true)`, [id, ip || null]);
 
-  const session = await createSession(user.id, { ip, userAgent });
-  await audit(null, { actorId: user.id, action: 'auth.login', entityType: 'session', entityId: session.sessionId, ip });
+  const session = skipSession ? null : await createSession(user.id, { ip, userAgent });
+  await audit(null, {
+    actorId: user.id,
+    action: 'auth.password_ok',
+    entityType: 'session',
+    entityId: session ? session.sessionId : null,
+    ip,
+  });
   return { user, session };
 }
 
@@ -188,6 +194,7 @@ export async function grantKingIfConfigured() {
       `INSERT INTO user_roles (user_id, role_code) VALUES ($1, 'king') ON CONFLICT DO NOTHING`,
       [rows[0].id],
     );
+    await client.query('UPDATE users SET mfa_required = true WHERE id = $1', [rows[0].id]);
     await client.query(
       `UPDATE nation_state SET monarch_user_id = $1, updated_at = now() WHERE id = 1`,
       [rows[0].id],
