@@ -14,8 +14,8 @@ const phases = [
   },
   {
     n: 3,
-    ar: 'الدولة والخرائط والمدن: العاصمة، المدن، الأحياء، المناطق، الموانئ والمطارات والطرق والمرافق',
-    en: 'The state, maps and cities: capital, cities, districts, zones, ports, airports, roads and utilities',
+    ar: 'الدولة والخرائط والمدن + عالم 3D أساسي: القصر في المركز، حلقات الأثرياء والوسط والفقراء، أسواق ومزارع وسور وأبواب، مباني تُدخل، وNPC يمشي في الشوارع',
+    en: 'The state, maps and cities + a basic 3D world: palace at the centre, noble/middle/poor rings, markets, farms, walls and gates, enterable buildings, NPCs walking the streets',
   },
   {
     n: 4,
