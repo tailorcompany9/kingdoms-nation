@@ -389,6 +389,12 @@ export default function World() {
           }
         }
 
+        // ---- simple collision circles so the camera never sits inside a wall
+        for (const b of data.buildings) {
+          (scene as any).userData = (scene as any).userData || {};
+          ((scene as any).userData.circles ||= []).push({ x: b.x, z: b.z, r: Math.max(b.w, b.d) * 0.62 });
+        }
+
         // ---- doors on the buildings you can walk into
         const doorGeo = new THREE.BoxGeometry(1.6, 2.6, 0.3);
         const doorMat = new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 0.9 });
@@ -541,9 +547,19 @@ export default function World() {
         entry.group.rotation.y += (entry.targetRot - entry.group.rotation.y) * Math.min(1, dt * 8);
       }
 
-      const camX = position.x + Math.sin(yaw) * distance * Math.cos(pitch);
-      const camZ = position.z + Math.cos(yaw) * distance * Math.cos(pitch);
-      const camY = 4 + distance * Math.sin(pitch);
+      const circles = ((scene as any).userData?.circles || []) as { x: number; z: number; r: number }[];
+      let effective = distance;
+      for (let t = 3; t <= distance; t += 1.5) {
+        const px = position.x + Math.sin(yaw) * t * Math.cos(pitch);
+        const pz = position.z + Math.cos(yaw) * t * Math.cos(pitch);
+        if (circles.some((c) => Math.hypot(px - c.x, pz - c.z) < c.r)) {
+          effective = Math.max(5, t - 2);
+          break;
+        }
+      }
+      const camX = position.x + Math.sin(yaw) * effective * Math.cos(pitch);
+      const camZ = position.z + Math.cos(yaw) * effective * Math.cos(pitch);
+      const camY = 4 + effective * Math.sin(pitch);
       camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 10));
       camera.lookAt(position.x, 2.2, position.z);
 

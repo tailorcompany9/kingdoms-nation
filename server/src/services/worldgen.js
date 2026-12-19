@@ -22,10 +22,10 @@ function mulberry32(seed) {
 
 const RINGS = [
   { ring: 0, radius: 0, zone: 'mixed', kind: 'palace' },
-  { ring: 1, radius: 62, zone: 'residential', kind: 'villa' },
-  { ring: 2, radius: 104, zone: 'mixed', kind: 'house' },
-  { ring: 3, radius: 146, zone: 'residential', kind: 'house' },
-  { ring: 4, radius: 196, zone: 'agricultural', kind: 'farm' },
+  { ring: 1, radius: 70, zone: 'residential', kind: 'villa' },
+  { ring: 2, radius: 120, zone: 'mixed', kind: 'house' },
+  { ring: 3, radius: 168, zone: 'residential', kind: 'house' },
+  { ring: 4, radius: 220, zone: 'agricultural', kind: 'farm' },
 ];
 
 const MARKET_ANGLES = [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2];
@@ -61,9 +61,9 @@ export function buildPlan(seed) {
       const x = Math.cos(angle) * radius;
       const z = Math.sin(angle) * radius;
       const size =
-        band.ring === 1 ? 12 + rnd() * 6 : band.ring === 2 ? 9 + rnd() * 5 : band.ring === 3 ? 7 + rnd() * 4 : 16 + rnd() * 10;
+        band.ring === 1 ? 10 + rnd() * 4 : band.ring === 2 ? 8 + rnd() * 3 : band.ring === 3 ? 6 + rnd() * 3 : 14 + rnd() * 8;
       const height =
-        band.ring === 1 ? 12 + rnd() * 8 : band.ring === 2 ? 8 + rnd() * 6 : band.ring === 3 ? 5 + rnd() * 3 : 5 + rnd() * 3;
+        band.ring === 1 ? 8 + rnd() * 4 : band.ring === 2 ? 6 + rnd() * 3 : band.ring === 3 ? 4 + rnd() * 2 : 4 + rnd() * 2;
 
       buildings.push({
         code: `${band.ring === 4 ? 'farm' : 'b'}-${band.ring}-${i}`,
@@ -103,14 +103,14 @@ export function buildPlan(seed) {
 
   return {
     buildings,
-    wallRadius: 176,
+    wallRadius: 200,
     roads: {
-      ringRadii: [42, 84, 126, 168],
+      ringRadii: [46, 95, 144, 196],
       avenues: MARKET_ANGLES.concat([Math.PI / 4, (3 * Math.PI) / 4, (5 * Math.PI) / 4, (7 * Math.PI) / 4]),
       avenueWidth: 8,
       ringWidth: 7,
     },
-    spawn: { x: 0, z: 96, rotation: Math.PI },
+    spawn: { x: 0, z: 82, rotation: Math.PI },
   };
 }
 
