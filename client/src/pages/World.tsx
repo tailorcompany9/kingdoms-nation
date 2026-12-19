@@ -33,12 +33,45 @@ type WorldData = {
 
 type ChatLine = { id: string; channel: string; body: string; name: string };
 
+function facadeTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 128, 128);
+  // plaster grain
+  ctx.fillStyle = 'rgba(0,0,0,0.05)';
+  for (let i = 0; i < 260; i += 1) {
+    ctx.fillRect(Math.random() * 128, Math.random() * 128, 2, 2);
+  }
+  // windows: two rows of two, with wooden shutters
+  for (const y of [26, 78]) {
+    for (const x of [26, 82]) {
+      ctx.fillStyle = '#5a4632';
+      ctx.fillRect(x - 4, y - 4, 32, 34);
+      ctx.fillStyle = '#2f3b46';
+      ctx.fillRect(x, y, 24, 26);
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.fillRect(x + 10, y, 2, 26);
+    }
+  }
+  // timber beam at the bottom
+  ctx.fillStyle = 'rgba(90,70,50,0.55)';
+  ctx.fillRect(0, 118, 128, 10);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  return tex;
+}
+
 const RING_COLORS: Record<number, number> = {
-  0: 0xb8a884,
-  1: 0x9c8a68,
-  2: 0x7f7768,
-  3: 0x6a6157,
-  4: 0x6f5d3c,
+  0: 0xe8dcc0,
+  1: 0xd8c49a,
+  2: 0xcdb894,
+  3: 0xb9a582,
+  4: 0xc2a878,
 };
 
 function nameSprite(text: string) {
@@ -56,19 +89,41 @@ function nameSprite(text: string) {
   const texture = new THREE.CanvasTexture(canvas);
   const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
   const sprite = new THREE.Sprite(material);
-  sprite.scale.set(6, 1.5, 1);
-  sprite.position.y = 3.2;
+  sprite.scale.set(3.4, 0.85, 1);
+  sprite.position.y = 3.1;
   return sprite;
 }
 
 function avatar(color: number, name?: string) {
   const group = new THREE.Group();
-  const body = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.55, 1.2, 4, 10),
-    new THREE.MeshStandardMaterial({ color, roughness: 0.7 }),
-  );
-  body.position.y = 1.15;
-  group.add(body);
+  const cloth = new THREE.MeshStandardMaterial({ color, roughness: 0.8 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xe3b58f, roughness: 0.9 });
+  const leather = new THREE.MeshStandardMaterial({ color: 0x3a2b22, roughness: 0.9 });
+
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.8, 0.36), cloth);
+  torso.position.y = 1.35;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), skin);
+  head.position.y = 1.92;
+  const hood = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.34, 12), cloth);
+  hood.position.y = 2.05;
+  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.18), cloth);
+  armL.position.set(-0.4, 1.35, 0);
+  const armR = armL.clone();
+  armR.position.x = 0.4;
+  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.7, 0.22), leather);
+  legL.position.set(-0.16, 0.62, 0);
+  const legR = legL.clone();
+  legR.position.x = 0.16;
+
+  const parts = { armL, armR, legL, legR };
+  Object.values(parts).forEach((m) => {
+    m.castShadow = true;
+    group.add(m);
+  });
+  torso.castShadow = true;
+  head.castShadow = true;
+  group.add(torso, head, hood);
+  (group as any).userData = { parts, phase: 0 };
   if (name) group.add(nameSprite(name));
   return group;
 }
@@ -93,8 +148,9 @@ export default function World() {
     if (!mount) return undefined;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0a1220);
-    scene.fog = new THREE.Fog(0x0a1220, 150, 430);
+    const skyColor = 0x9dc2e6;
+    scene.background = new THREE.Color(skyColor);
+    scene.fog = new THREE.Fog(skyColor, 260, 640);
 
     const renderer = new THREE.WebGLRenderer({ antialias: window.devicePixelRatio < 2 });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -103,14 +159,26 @@ export default function World() {
 
     const camera = new THREE.PerspectiveCamera(62, mount.clientWidth / mount.clientHeight, 0.1, 900);
 
-    scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x2a2a1f, 0.95));
-    const sun = new THREE.DirectionalLight(0xffe9c4, 1.15);
-    sun.position.set(120, 200, 80);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+    scene.add(new THREE.HemisphereLight(0xdfeaff, 0x8a8a63, 1.15));
+    const sun = new THREE.DirectionalLight(0xfff3d6, 2.1);
+    sun.position.set(140, 220, 90);
+    if (window.devicePixelRatio < 2) {
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.camera.left = -220;
+      sun.shadow.camera.right = 220;
+      sun.shadow.camera.top = 220;
+      sun.shadow.camera.bottom = -220;
+      sun.shadow.camera.far = 600;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    }
     scene.add(sun);
 
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(900, 900),
-      new THREE.MeshStandardMaterial({ color: 0x24331f, roughness: 1 }),
+      new THREE.MeshStandardMaterial({ color: 0x6d8a4e, roughness: 1 }),
     );
     ground.rotation.x = -Math.PI / 2;
     scene.add(ground);
@@ -120,9 +188,9 @@ export default function World() {
 
     const others = new Map<string, { group: THREE.Group; target: THREE.Vector3; targetRot: number }>();
 
-    let yaw = Math.PI;
-    let pitch = 0.42;
-    let distance = 12;
+    let yaw = 0;
+    let pitch = 0.5;
+    let distance = 19;
     const position = new THREE.Vector3(0, 0, 58);
     const keys: Record<string, boolean> = {};
     const move = { x: 0, y: 0 };
@@ -209,7 +277,7 @@ export default function World() {
         position.set(data.layout.spawn.x, 0, data.layout.spawn.z);
 
         // ---- roads
-        const roadMat = new THREE.MeshStandardMaterial({ color: 0x4a463c, roughness: 1 });
+        const roadMat = new THREE.MeshStandardMaterial({ color: 0xa79a80, roughness: 1 });
         for (const radius of data.layout.roads.ringRadii) {
           const ring = new THREE.Mesh(
             new THREE.RingGeometry(radius - data.layout.roads.ringWidth / 2, radius + data.layout.roads.ringWidth / 2, 96),
@@ -263,11 +331,15 @@ export default function World() {
         const quat = new THREE.Quaternion();
 
         for (const [ring, list] of byRing) {
-          const bodyMat = new THREE.MeshStandardMaterial({ color: RING_COLORS[ring] ?? 0x77705f, roughness: 0.9 });
+          const bodyMat = new THREE.MeshStandardMaterial({
+            color: RING_COLORS[ring] ?? 0xcdb894,
+            roughness: 0.9,
+            map: facadeTexture(),
+          });
           const bodies = new THREE.InstancedMesh(boxGeo, bodyMat, list.length);
           const roofs = new THREE.InstancedMesh(
             roofGeo,
-            new THREE.MeshStandardMaterial({ color: 0x4a2f28, roughness: 0.85 }),
+            new THREE.MeshStandardMaterial({ color: 0xa8543c, roughness: 0.8 }),
             list.length,
           );
           list.forEach((b, i) => {
@@ -315,6 +387,65 @@ export default function World() {
             tower.position.set(Math.cos(angle) * 20, 12, Math.sin(angle) * 20);
             scene.add(tower);
           }
+        }
+
+        // ---- doors on the buildings you can walk into
+        const doorGeo = new THREE.BoxGeometry(1.6, 2.6, 0.3);
+        const doorMat = new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 0.9 });
+        const enterables = data.buildings.filter((b) => b.enterable && b.model !== 'palace');
+        const doors = new THREE.InstancedMesh(doorGeo, doorMat, Math.max(enterables.length, 1));
+        enterables.forEach((b, i) => {
+          const dx = Math.sin(b.rotation) * (b.d / 2 + 0.15);
+          const dz = Math.cos(b.rotation) * (b.d / 2 + 0.15);
+          quat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), b.rotation);
+          matrix.compose(new THREE.Vector3(b.x + dx, 1.3, b.z + dz), quat, new THREE.Vector3(1, 1, 1));
+          doors.setMatrixAt(i, matrix);
+        });
+        doors.count = enterables.length;
+        doors.instanceMatrix.needsUpdate = true;
+        scene.add(doors);
+
+        // ---- trees: two instanced meshes, trunk and canopy
+        const treeCount = 150;
+        const trunks = new THREE.InstancedMesh(
+          new THREE.CylinderGeometry(0.45, 0.6, 3.4, 6),
+          new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 1 }),
+          treeCount,
+        );
+        const canopies = new THREE.InstancedMesh(
+          new THREE.ConeGeometry(3.4, 7, 8),
+          new THREE.MeshStandardMaterial({ color: 0x3f6b34, roughness: 1 }),
+          treeCount,
+        );
+        let placed = 0;
+        let guard = 0;
+        while (placed < treeCount && guard < 4000) {
+          guard += 1;
+          const angle = Math.random() * Math.PI * 2;
+          const radius = 190 + Math.random() * 220;
+          const x = Math.cos(angle) * radius;
+          const z = Math.sin(angle) * radius;
+          if (Math.hypot(x, z) < 175) continue;
+          matrix.compose(new THREE.Vector3(x, 1.7, z), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1));
+          trunks.setMatrixAt(placed, matrix);
+          matrix.compose(new THREE.Vector3(x, 5.5, z), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1));
+          canopies.setMatrixAt(placed, matrix);
+          placed += 1;
+        }
+        trunks.count = placed;
+        canopies.count = placed;
+        trunks.instanceMatrix.needsUpdate = true;
+        canopies.instanceMatrix.needsUpdate = true;
+        scene.add(trunks, canopies);
+
+        // ---- royal banners on the palace towers
+        const bannerMat = new THREE.MeshStandardMaterial({ color: 0xc8a24a, roughness: 0.6, side: THREE.DoubleSide });
+        for (let i = 0; i < 4; i += 1) {
+          const angle = (i / 4) * Math.PI * 2 + Math.PI / 4;
+          const flag = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.4), bannerMat);
+          flag.position.set(Math.cos(angle) * 20, 22, Math.sin(angle) * 20);
+          flag.rotation.y = -angle;
+          scene.add(flag);
         }
 
         setStatus('ready');
@@ -394,6 +525,16 @@ export default function World() {
       }
 
       player.position.set(position.x, 0, position.z);
+      const data = (player as any).userData;
+      if (data?.parts) {
+        const moving = forward !== 0 || strafe !== 0;
+        data.phase += dt * (moving ? 9 : 0);
+        const swing = Math.sin(data.phase) * (moving ? 0.6 : 0);
+        data.parts.legL.rotation.x = swing;
+        data.parts.legR.rotation.x = -swing;
+        data.parts.armL.rotation.x = -swing * 0.8;
+        data.parts.armR.rotation.x = swing * 0.8;
+      }
 
       for (const entry of others.values()) {
         entry.group.position.lerp(entry.target, Math.min(1, dt * 8));
@@ -402,9 +543,9 @@ export default function World() {
 
       const camX = position.x + Math.sin(yaw) * distance * Math.cos(pitch);
       const camZ = position.z + Math.cos(yaw) * distance * Math.cos(pitch);
-      const camY = 3 + distance * Math.sin(pitch) + 2;
+      const camY = 4 + distance * Math.sin(pitch);
       camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 10));
-      camera.lookAt(position.x, 2.4, position.z);
+      camera.lookAt(position.x, 2.2, position.z);
 
       renderer.render(scene, camera);
     };

@@ -194,7 +194,6 @@ export async function grantKingIfConfigured() {
       `INSERT INTO user_roles (user_id, role_code) VALUES ($1, 'king') ON CONFLICT DO NOTHING`,
       [rows[0].id],
     );
-    await client.query('UPDATE users SET mfa_required = true WHERE id = $1', [rows[0].id]);
     await client.query(
       `UPDATE nation_state SET monarch_user_id = $1, updated_at = now() WHERE id = 1`,
       [rows[0].id],
