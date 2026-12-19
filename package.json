@@ -1,0 +1,29 @@
+{
+  "name": "kingdoms",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "KINGDOMS — a living virtual state: players, land, companies, banks, government and a continuous simulation.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/src/index.js",
+    "dev:server": "node --watch server/src/index.js",
+    "build": "vite build",
+    "dev:client": "vite",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.28.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  }
+}
