@@ -8,6 +8,7 @@ import authRoutes from './routes/auth.js';
 import profileRoutes from './routes/profile.js';
 import metaRoutes from './routes/meta.js';
 import royalRoutes from './routes/royal.js';
+import govRoutes from './routes/gov.js';
 import { health } from './db/pool.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -60,6 +61,7 @@ export function createApp() {
   app.use('/api/profile', profileRoutes);
   app.use('/api/meta', rateLimit({ windowMs: 60_000, max: 120 }), metaRoutes);
   app.use('/api/royal', royalRoutes);
+  app.use('/api/gov', govRoutes);
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: { code: 'not_found' } });

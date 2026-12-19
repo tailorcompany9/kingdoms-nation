@@ -64,13 +64,15 @@ export async function attachSession(req, _res, next) {
     if (row.status !== 'active') return next();
 
     const { rows: roleRows } = await pool.query(
-      `SELECT ur.role_code, r.rank
+      `SELECT ur.role_code, r.rank, ur.scope_ministry, ur.scope_rank
          FROM user_roles ur JOIN roles r ON r.code = ur.role_code
         WHERE ur.user_id = $1
         ORDER BY r.rank DESC`,
       [row.id],
     );
     const roles = roleRows.map((r) => r.role_code);
+    const ministries = roleRows.map((r) => r.scope_ministry).filter(Boolean);
+    const rankTier = roleRows.reduce((max, r) => Math.max(max, r.scope_rank ?? 0), 0);
     let permissions = [];
     if (roles.length) {
       const { rows: permRows } = await pool.query(
@@ -90,6 +92,8 @@ export async function attachSession(req, _res, next) {
       bio: row.bio,
       joinedAt: row.joined_at,
       roles,
+      ministries,
+      rankTier,
       permissions,
       sessionId: row.session_id,
     };
