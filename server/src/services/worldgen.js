@@ -110,7 +110,7 @@ export function buildPlan(seed) {
       avenueWidth: 8,
       ringWidth: 7,
     },
-    spawn: { x: 0, z: 58, rotation: Math.PI },
+    spawn: { x: 0, z: 96, rotation: Math.PI },
   };
 }
 

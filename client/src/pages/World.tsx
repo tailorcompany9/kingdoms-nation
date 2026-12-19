@@ -189,8 +189,8 @@ export default function World() {
     const others = new Map<string, { group: THREE.Group; target: THREE.Vector3; targetRot: number }>();
 
     let yaw = 0;
-    let pitch = 0.5;
-    let distance = 19;
+    let pitch = 0.55;
+    let distance = 24;
     const position = new THREE.Vector3(0, 0, 58);
     const keys: Record<string, boolean> = {};
     const move = { x: 0, y: 0 };
