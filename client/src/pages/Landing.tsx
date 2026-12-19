@@ -40,9 +40,14 @@ export default function Landing() {
         <p className="hero-text">{t('heroText')}</p>
         <div className="hero-actions">
           {identity ? (
-            <Link className="btn gold lg" to="/dashboard">
-              {t('ctaDashboard')}
-            </Link>
+            <>
+              <Link className="btn gold lg" to="/world">
+                {t('enterWorld')}
+              </Link>
+              <Link className="btn ghost lg" to="/dashboard">
+                {t('ctaDashboard')}
+              </Link>
+            </>
           ) : (
             <>
               <Link className="btn gold lg" to="/register">

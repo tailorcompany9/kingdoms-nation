@@ -102,6 +102,9 @@ export default function Dashboard() {
           <p>{t('nextPhaseText')}</p>
         </div>
         <div className="hero-actions">
+          <Link className="btn gold" to="/world">
+            {t('enterWorld')}
+          </Link>
           <Link className="btn ghost" to="/profile">
             {t('navProfile')}
           </Link>

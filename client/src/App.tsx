@@ -9,6 +9,7 @@ import Dashboard from './pages/Dashboard';
 import ProfilePage from './pages/ProfilePage';
 import Royal from './pages/Royal';
 import Roadmap from './pages/Roadmap';
+import World from './pages/World';
 
 function Header() {
   const { t, lang, setLang } = useI18n();
@@ -37,6 +38,11 @@ function Header() {
         {identity && (
           <NavLink to="/dashboard" className={({ isActive }) => (isActive ? 'active' : '')}>
             {t('navDashboard')}
+          </NavLink>
+        )}
+        {identity && (
+          <NavLink to="/world" className={({ isActive }) => (isActive ? 'active' : '')}>
+            {t('navWorld')}
           </NavLink>
         )}
         {identity && (
@@ -112,6 +118,14 @@ export default function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/register" element={<Register />} />
           <Route path="/login" element={<Login />} />
+          <Route
+            path="/world"
+            element={
+              <Protected>
+                <World />
+              </Protected>
+            }
+          />
           <Route
             path="/dashboard"
             element={

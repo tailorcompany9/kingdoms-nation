@@ -3,6 +3,9 @@ import { migrate } from './db/migrate.js';
 import { pool } from './db/pool.js';
 import { grantKingIfConfigured } from './services/auth.js';
 import { createApp } from './app.js';
+import { createServer } from 'node:http';
+import { attachRealtime } from './realtime.js';
+import { ensureWorld } from './services/worldgen.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -30,8 +33,17 @@ async function main() {
   const kingId = await grantKingIfConfigured();
   if (kingId) console.log('[boot] royal account granted to configured email');
 
+  try {
+    const world = await ensureWorld('capital');
+    if (world?.built) console.log(`[boot] world built: ${world.buildings} buildings`);
+  } catch (err) {
+    console.error('[boot] world generation failed', err.message);
+  }
+
   const app = createApp();
-  const server = app.listen(config.port, () => {
+  const httpServer = createServer(app);
+  attachRealtime(httpServer);
+  const server = httpServer.listen(config.port, () => {
     console.log(`[boot] KINGDOMS ${config.version} listening on :${config.port} (${config.env})`);
   });
 
