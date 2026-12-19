@@ -714,8 +714,15 @@ select:focus {
     order: 3;
     width: 100%;
     margin-inline-start: 0;
+    flex-wrap: nowrap;
     overflow-x: auto;
     padding-bottom: 0.2rem;
+    scrollbar-width: none;
+  }
+
+  .site-nav a {
+    white-space: nowrap;
+    flex: 0 0 auto;
   }
 
   .header-actions {
